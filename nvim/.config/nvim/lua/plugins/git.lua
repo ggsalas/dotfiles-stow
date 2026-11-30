@@ -12,9 +12,10 @@ return {
   },
 
   {
-    -- require neovim 0.13
     "justinmk/guh.nvim",
     branch = "main",
+    -- require neovim 0.13
+    cond = vim.fn.has("nvim-0.13") == 1,
     config = function()
       -- Readable file headers ("diff --git ...") in guh prdiff buffers.
       -- guh links GuhDiffFile to PmenuSel by default, which is hard to read with everforest.
