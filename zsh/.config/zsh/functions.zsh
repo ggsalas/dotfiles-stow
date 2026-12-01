@@ -8,9 +8,18 @@ function fg-bg() {
 }
 
 # Kill all processes that use a specific port
-function kill-port() {
-  port=$1
-  kill $(lsof -t -i:${port})
+kill-port() {
+  local port="$1"
+  local pids
+
+  pids=$(lsof -ti ":$port")
+
+  if [[ -n "$pids" ]]; then
+    kill $pids
+    echo "Procesos detenidos en el puerto $port"
+  else
+    echo "No hay procesos usando el puerto $port"
+  fi
 }
 
 # Herdr app: reload mods after editing them (they sit behind stow symlinks, so

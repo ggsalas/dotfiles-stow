@@ -3,12 +3,26 @@ onboarding = false
 [theme]
 # Use the terminal's own palette (Ghostty's Everforest, light/dark follows it)
 name = "terminal"
+auto_switch = true
+light_name = "terminal"
+dark_name = "terminal"
 
 [theme.custom]
-# The active tab is drawn as panel_bg text on an accent background, so panel_bg
-# has to be dark for it to read - same colors as status-left's "#[fg=black,bg=blue]"
-panel_bg = "reset"
-surface_dim = "black"
+# Let the terminal's default foreground/background supply contrast in both
+# Ghostty appearances; ANSI gray and dark-gray are too similar in Everforest Light.
+overlay0 = "reset"
+subtext0 = "reset"
+mauve = "reset"
+
+[theme.custom.light]
+active_row_bg = "#e3dcc7"
+text = "#4c5961"
+subtext0 = "#4c5961"
+mauve = "#4c5961"
+
+[theme.custom.dark]
+active_row_bg = "#3a454a"
+mauve = "#d3c6aa"
 
 [terminal]
 # Matches -c "#{pane_current_path}" on every split, window, and session

@@ -28,4 +28,12 @@ Templated
 UI
 off
 =off
+<<<<<<< Updated upstream
 frontend
+||||||| Stash base
+=======
+viewport
+iframe
+iframe's
+breakpoint
+>>>>>>> Stashed changes

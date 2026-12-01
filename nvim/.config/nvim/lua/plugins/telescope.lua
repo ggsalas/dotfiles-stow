@@ -150,7 +150,7 @@ return {
       local search_notes = function()
         builtin.find_files({
           prompt_title = "Notes",
-          cwd = "~/Google Drive/My Drive/Notas",
+          cwd = vim.env.NOTES_DIR,
           disable_devicons = true,
         })
       end
@@ -203,7 +203,9 @@ return {
       vim.keymap.set("n", "<leader>do", search_dot_files)
 
       vim.api.nvim_create_user_command("Notes", search_notes, {})
-      vim.api.nvim_create_user_command("NotesFolder", "e ~/Google Drive/My\\ Drive/Notas/", {})
+      vim.api.nvim_create_user_command("NotesFolder", function()
+        vim.cmd.edit(vim.fn.fnameescape(vim.env.NOTES_DIR))
+      end, {})
     end,
   },
 }

@@ -1,6 +1,11 @@
 # Neovim
 alias vi='nvim'
 
+# for test other nvim versions
+alias vi11="$HOME/.local/opt/nvim117/bin/nvim"
+alias vis="nvim"
+alias vid="$HOME/.local/opt/nvim7437121/bin/nvim"
+
 # Files and folders
 alias ..='cd ..'
 
