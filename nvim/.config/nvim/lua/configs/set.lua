@@ -31,8 +31,8 @@ vim.opt.timeoutlen = 1000
 -- Set completeopt to have a better completion experience
 vim.opt.completeopt = "menuone,noselect"
 
--- diff split vertical
-vim.o.diffopt = "vertical"
+-- diff split vertical (append: keep nvim defaults like linematch / inline:char)
+vim.opt.diffopt:append("vertical")
 
 -- Switch files without need to save
 vim.o.hidden = true

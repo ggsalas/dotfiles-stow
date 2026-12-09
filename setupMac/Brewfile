@@ -47,6 +47,8 @@ cask "google-chrome@canary"
 # Utilities
 system "echo '⚙️ Setting up Utilities...'"
 cask "google-drive"
+cask "dropbox"
+cask "localsend"
 cask "karabiner-elements"
 cask "the-unarchiver"
 cask "simplenote"

@@ -11,7 +11,19 @@ herdr="${HERDR_BIN_PATH:-/opt/homebrew/bin/herdr}"
 fzf=/opt/homebrew/bin/fzf
 tailscale=/usr/local/bin/tailscale
 pubkey="$HOME/.ssh/id_rsa.pub"
-. "$(dirname "$0")/colors.sh"
+
+# fzf colors: transparent background, ANSI colors so they follow Ghostty's
+# light/dark theme; the current row gets the pointer, bold text and the active
+# Ghostty theme's selection-background (read from its theme file; without it,
+# no row background).
+FZF_COLORS='16,bg:-1,bg+:-1,gutter:-1,fg+:-1:bold,pointer:4,header:8,prompt:4,hl:4,hl+:4:bold,separator:8,border:8'
+ghostty_dir="$HOME/.config/ghostty"
+if /usr/bin/defaults read -g AppleInterfaceStyle 2>/dev/null | /usr/bin/grep -q Dark; then mode=dark; else mode=light; fi
+theme=$(/usr/bin/sed -n 's/^theme *= *//p' "$ghostty_dir/config" 2>/dev/null | /usr/bin/tr ',' '\n' \
+  | /usr/bin/sed -n "s/^ *$mode: *//p" | /usr/bin/sed 's/ *$//' | /usr/bin/head -1)
+sel_bg=$([ -n "$theme" ] && /usr/bin/sed -n 's/^selection-background *= *\(#[0-9a-fA-F]\{6\}\).*/\1/p' \
+  "$ghostty_dir/themes/$theme" 2>/dev/null | /usr/bin/head -1)
+[ -n "$sel_bg" ] && FZF_COLORS="$FZF_COLORS,bg+:$sel_bg"
 
 pick() { # header; reads choices on stdin, prints the chosen line
   "$fzf" --ansi --color "$FZF_COLORS" --delimiter '\t' --with-nth 1 \

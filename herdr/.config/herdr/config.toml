@@ -7,21 +7,43 @@ auto_switch = true
 light_name = "terminal"
 dark_name = "terminal"
 
-[theme.custom]
-# Let the terminal's default foreground/background supply contrast in both
-# Ghostty appearances; ANSI gray and dark-gray are too similar in Everforest Light.
-overlay0 = "reset"
-subtext0 = "reset"
-mauve = "reset"
-
+# The "terminal" theme takes the status colors (green, yellow, red, blue, teal,
+# peach) from Ghostty's ANSI palette, which is fine. But a terminal palette has
+# no UI surfaces, so Herdr guesses them from ANSI colors (e.g. the active tab was
+# text panel_bg = ANSI gray on bg accent = ANSI blue: unreadable in light mode).
+# So every surface and text token is pinned per appearance to the Everforest
+# palette (same as Neovim/Ghostty), checked for contrast (WCAG):
+#   panel_bg on accent (active tab)                    >= 5:1
+#   text on any surface >= 5:1, overlay1 >= 3.6:1, overlay0 >= 2.7:1
+# accent lives here (not in [ui] accent) so it can differ between light and dark.
 [theme.custom.light]
-active_row_bg = "#e3dcc7"
+accent = "#378ebd"        # blue
+panel_bg = "#fffbef"      # bg0 (terminal background); also the active tab's text
+sidebar_bg = "#fffbef"
+active_row_bg = "#e3dcc7" # active space / focused agent row
+selection_bg = "#edeada"  # bg3, navigate-mode cursor row
+surface0 = "#f2efdf"      # bg2
+surface1 = "#edeada"      # bg3
+surface_dim = "#bec5b2"   # bg5: dividers (sidebar edge)
+overlay0 = "#6f7d73"      # faint text
+overlay1 = "#5c6a72"      # secondary text (the "+" button, status bar)
 text = "#4c5961"
 subtext0 = "#4c5961"
 mauve = "#4c5961"
 
 [theme.custom.dark]
+accent = "#7fbbb3"        # blue
+panel_bg = "#272e33"      # bg0 (terminal background); also the active tab's text
+sidebar_bg = "#272e33"
 active_row_bg = "#3a454a"
+selection_bg = "#414b50"  # bg3
+surface0 = "#2e383c"      # bg1
+surface1 = "#374145"      # bg2
+surface_dim = "#4f5b58"   # bg5: dividers (sidebar edge)
+overlay0 = "#859289"      # grey1
+overlay1 = "#9da9a0"      # grey2
+text = "#d3c6aa"
+subtext0 = "#d3c6aa"
 mauve = "#d3c6aa"
 
 [terminal]
@@ -86,7 +108,7 @@ width = "60%"
 height = "50%"
 
 [ui]
-accent = "blue"
+# accent: per appearance in [theme.custom.light] and [theme.custom.dark]
 sidebar_collapsed_mode = "hidden"
 tab_bar_position = "bottom"
 agent_panel_sort = "spaces"
