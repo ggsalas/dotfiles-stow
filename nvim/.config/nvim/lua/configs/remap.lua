@@ -61,6 +61,15 @@ vim.keymap.set("n", "gp", "`[v`]")
 vim.keymap.set("v", "J", ":m '>+1<cr>gv=gv")
 vim.keymap.set("v", "K", ":m '<-2<cr>gv=gv")
 
+-- Esc clears both multicursors and search highlighting.
+vim.keymap.set("n", "<Esc>", function()
+  local mc_ns = vim.api.nvim_create_namespace("nvim.multicursor")
+  if #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, {}) > 0 then
+    vim.api.nvim_buf_clear_namespace(0, mc_ns, 0, -1)
+  end
+  vim.cmd("nohlsearch")
+end, { silent = true, desc = "Limpiar multicursors y búsqueda" })
+
 -- Replace word under cursor or selection
 vim.keymap.set("n", "<Leader>r", ":%s/<C-r><C-w>/<C-r><C-w>/gc<Left><Left><Left>")
 vim.keymap.set("v", "<Leader>r", 'y :%s/<C-r>"/<C-r><C-w>/gc<Left><Left><Left>')

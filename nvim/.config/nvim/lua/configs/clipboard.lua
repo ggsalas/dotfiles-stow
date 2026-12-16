@@ -2,13 +2,6 @@
 -- and copy paste
 ---------------------
 
--- Use system clipboard for yank
--- and command v (in mac)
---
---  An alternative is to use + for all, but is not good for use when changes a text
---  See `:help 'clipboard'`
-vim.opt.clipboard = "unnamedplus"
-
 -- On Linux this is used remotely (Mac -> Herdr TUI), so wl-copy would fill the
 -- clipboard of the Linux machine, not the one you are sitting at. Copy with
 -- OSC 52 instead: the terminal you are looking at puts it in its own clipboard.
@@ -25,6 +18,7 @@ if vim.fn.has("mac") == 0 then
     paste = { ["+"] = paste_local, ["*"] = paste_local },
   }
 end
+
 vim.keymap.set({ "n", "v" }, "y", '"+y')
 vim.keymap.set("n", "yy", '<S-V>"+y<esc>')
 vim.keymap.set("i", "<C-r>r", "<C-r>+")
@@ -32,17 +26,12 @@ vim.keymap.set("c", "<C-r>r", "<C-r>+")
 
 -- Highlight when yanking (copying) text
 --  Try it with `yap` in normal mode
---  See `:help vim.highlight.on_yank()`
+--  See `:help vim.hl.hl_op()`
 vim.api.nvim_create_autocmd("TextYankPost", {
   desc = "Highlight when yanking (copying) text",
   group = vim.api.nvim_create_augroup("kickstart-highlight-yank", { clear = true }),
-  callback = function()
-    vim.hl.on_yank()
-  end,
+  callback = vim.hl.hl_op,
 })
-
--- Esc remove search highlight
-vim.keymap.set("n", "<Esc>", ":nohlsearch<cr>", { silent = true })
 
 -- Copy file an lines: useful to indicate part of code to an IA
 local function copy_file_location()

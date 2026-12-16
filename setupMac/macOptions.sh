@@ -17,6 +17,31 @@ defaults write NSGlobalDomain NSAutomaticPeriodSubstitutionEnabled -bool false
 defaults write NSGlobalDomain NSAutomaticQuoteSubstitutionEnabled -bool false
 defaults write NSGlobalDomain NSAutomaticSpellingCorrectionEnabled -bool false
 
+# Enable and select the active keyboard layout (ABC).
+swift - <<'SWIFT'
+import Carbon
+import CoreFoundation
+
+let property = Unmanaged.passUnretained(kTISPropertyInputSourceID).toOpaque()
+let value = Unmanaged.passUnretained("com.apple.keylayout.ABC" as CFString).toOpaque()
+let filter = [property: value] as CFDictionary
+guard let sources = TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [TISInputSource],
+      let source = sources.first else {
+    fputs("Could not find ABC keyboard layout.\n", stderr)
+    exit(1)
+}
+let enableStatus = TISEnableInputSource(source)
+guard enableStatus == noErr else {
+    fputs("Could not enable ABC keyboard layout (OSStatus \(enableStatus)).\n", stderr)
+    exit(1)
+}
+let selectStatus = TISSelectInputSource(source)
+guard selectStatus == noErr else {
+    fputs("Could not select ABC keyboard layout (OSStatus \(selectStatus)).\n", stderr)
+    exit(1)
+}
+SWIFT
+
 # Require password 15 min after sleep or screen saver
 defaults write com.apple.screensaver askForPassword -int 1
 defaults write com.apple.screensaver askForPasswordDelay -int 900
@@ -86,7 +111,7 @@ set_hotkey 82  true  91 33 1179648
 
 # Spotlight (Cmd+Space for Launchpad)
 set_hotkey 64  true  32 49 1048576
-set_hotkey 60  false 32 49 262144   # disable Ctrl+Space Spotlight
+set_hotkey 60  false 32 49 262144   # disable Ctrl+Space previous input source
 set_hotkey 61  false 32 49 786432   # disable Ctrl+Opt+Space Spotlight
 
 # Notification Center
@@ -101,4 +126,3 @@ if command -v tmux &> /dev/null && tmux has-session 2>/dev/null; then
 fi
 
 echo "macOS options applied. Restart may be required."
-

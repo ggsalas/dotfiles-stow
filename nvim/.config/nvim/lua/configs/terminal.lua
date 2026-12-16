@@ -14,7 +14,10 @@ vim.api.nvim_create_autocmd("TermOpen", {
 })
 
 vim.api.nvim_create_autocmd("TermOpen", {
-  callback = function()
+  callback = function(args)
+    if vim.bo[args.buf].filetype == "" then
+      vim.bo[args.buf].filetype = "terminal"
+    end
     vim.api.nvim_buf_set_keymap(0, "n", "gq", ":bd!<cr>", opts)
   end,
   group = terminal_mode,
