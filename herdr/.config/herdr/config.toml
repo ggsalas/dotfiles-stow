@@ -159,3 +159,6 @@ key = "prefix+t"
 type = "shell"
 command = "~/.config/herdr/scripts/theme-toggle.sh"
 description = "toggle light/dark theme"
+
+[experimental]
+kitty_graphics = true

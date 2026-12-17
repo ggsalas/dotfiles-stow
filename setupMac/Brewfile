@@ -22,6 +22,7 @@ brew "posting"
 brew "opencode"
 brew "tailscale"
 brew "gh"
+brew "deepanshumishraa/tap/leaf"
 
 # Dev Tools
 system "echo '🛠️ Setting up Dev Tools...'"

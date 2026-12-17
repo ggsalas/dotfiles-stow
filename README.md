@@ -128,6 +128,18 @@ Prefix key: `Ctrl+Space`. Config: `herdr-app/.config/herdr-app/` (stowed; only `
 
 Inside the space and agent pickers: `/` search, `Esc` leave search (second `Esc` closes), `a b d w i` filter all/blocked/done/working/idle, `j/k` move, `Enter` go.
 
+### leaf — file reader and agent tools
+
+`l` is an alias for `leaf`. Open files or URLs, browse documentation, and review Git changes from the terminal:
+
+```sh
+leaf file.pdf                 # open a file (also supports Markdown, images, audio, and more)
+leaf docs <name-or-url>       # read documentation
+leaf diff                     # review working-tree changes
+leaf git                      # stage, review, and commit in a Git worktree
+leaf pr                       # browse your PR queue or the current repository
+```
+
 ### zoxide — smarter cd
 
 Configured so all `cd` commands use zoxide ranking automatically. Just use `cd` as usual.
