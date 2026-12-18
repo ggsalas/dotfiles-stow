@@ -5,13 +5,127 @@ return {
     "GCBallesteros/jupytext.nvim",
     build = "mise exec python -- pip install jupytext",
     config = function()
+      local jupytext_group = vim.api.nvim_create_augroup("JupytextCleanup", { clear = true })
+      vim.api.nvim_create_autocmd("BufReadCmd", {
+        group = jupytext_group,
+        pattern = "*.ipynb",
+        callback = function(e)
+          vim.b[e.buf].jupytext_loading = true
+        end,
+      })
       require("jupytext").setup({
         format = "auto:hydrogen", -- Hydrogen cells (# %%) con extensión según el lenguaje
       })
 
-      -- Borrar archivos .py generados por jupytext al cerrar el buffer
-      local jupytext_group = vim.api.nvim_create_augroup("JupytextCleanup", { clear = true })
-      
+      -- Quitar el espacio entre un enunciado Markdown y su celda de código.
+      vim.api.nvim_create_autocmd("FileType", {
+        group = jupytext_group,
+        pattern = "python",
+        callback = function(e)
+          if not vim.b[e.buf].jupytext_loading then
+            return
+          end
+          vim.b[e.buf].jupytext_loading = nil
+
+          local function preview_or_hover()
+            local line = vim.api.nvim_win_get_cursor(0)[1]
+            local lines = vim.api.nvim_buf_get_lines(e.buf, 0, -1, false)
+            local function is_comment(text)
+              return text ~= nil
+                and text:match("^%s*#")
+                and not text:match("^%s*# %%%%")
+                and not text:match("^%s*# In%[%s*%d*%s*%]:%s*$")
+            end
+
+            if not is_comment(lines[line]) then
+              if #vim.lsp.get_clients({ bufnr = e.buf, method = "textDocument/hover" }) > 0 then
+                vim.lsp.buf.hover()
+              else
+                require("snacks").image.hover()
+              end
+              return
+            end
+
+            local first, last = line, line
+            while is_comment(lines[first - 1]) do
+              first = first - 1
+            end
+            while is_comment(lines[last + 1]) do
+              last = last + 1
+            end
+
+            local contents = {}
+            for i = first, last do
+              contents[#contents + 1] = (lines[i]:gsub("^%s*# ?", "", 1))
+            end
+            vim.lsp.util.open_floating_preview(contents, "markdown", {
+              focus_id = "notebook_instructions",
+              border = "rounded",
+              max_width = math.max(1, math.min(84, vim.api.nvim_win_get_width(0) - 4)),
+              max_height = math.max(1, math.floor(vim.api.nvim_win_get_height(0) / 2)),
+              wrap = true,
+            })
+          end
+
+          local function map_preview()
+            vim.keymap.set("n", "K", preview_or_hover, {
+              buffer = e.buf,
+              desc = "read notebook instructions or show hover",
+              silent = true,
+            })
+          end
+
+          map_preview()
+          vim.api.nvim_clear_autocmds({ group = jupytext_group, event = "LspAttach", buffer = e.buf })
+          vim.api.nvim_create_autocmd("LspAttach", {
+            group = jupytext_group,
+            buffer = e.buf,
+            callback = function()
+              vim.schedule(function()
+                if vim.api.nvim_buf_is_loaded(e.buf) then
+                  map_preview()
+                end
+              end)
+            end,
+          })
+
+          local parser = vim.treesitter.get_parser(e.buf, "python", { error = false })
+          if not parser then
+            return
+          end
+
+          local lines = vim.api.nvim_buf_get_lines(e.buf, 0, -1, false)
+          local root = parser:parse()[1]:root()
+          local gaps = {}
+          local in_markdown = false
+          for node in root:iter_children() do
+            local row, column = node:start()
+            local line = lines[row + 1]
+            if node:type() == "comment" and column == 0 and line:match("^# %%%%") then
+              local markdown = line:match("^# %%%%[ \t]*%[markdown%]") ~= nil
+              local raw = line:match("^# %%%%[ \t]*%[raw%]") ~= nil
+              if in_markdown and not markdown and not raw then
+                local first = row
+                while first > 0 and not lines[first]:find("%S") do
+                  first = first - 1
+                end
+                if first < row then
+                  gaps[#gaps + 1] = { first, row }
+                end
+              end
+              in_markdown = markdown
+            end
+          end
+
+          if #gaps > 0 then
+            for i = #gaps, 1, -1 do
+              vim.api.nvim_buf_set_lines(e.buf, gaps[i][1], gaps[i][2], false, {})
+            end
+            vim.bo[e.buf].modified = false
+          end
+        end,
+      })
+
       -- Antes de guardar, cerrar cualquier buffer .py asociado que cause E139
       vim.api.nvim_create_autocmd("BufWritePre", {
         group = jupytext_group,
@@ -26,17 +140,6 @@ return {
                 vim.api.nvim_buf_delete(buf, { force = true })
               end
             end
-          end
-        end,
-      })
-      
-      vim.api.nvim_create_autocmd({ "BufDelete", "VimLeavePre" }, {
-        group = jupytext_group,
-        pattern = "*.ipynb",
-        callback = function(e)
-          local py_file = e.file:gsub("%.ipynb$", ".py")
-          if vim.fn.filereadable(py_file) == 1 then
-            vim.fn.delete(py_file)
           end
         end,
       })
@@ -61,11 +164,146 @@ return {
     config = function()
       local molten_group = vim.api.nvim_create_augroup("MoltenConfig", { clear = true })
 
+      local output_highlight = "NormalFloat"
+
+      local function highlight_notebook_output()
+        local highlights = vim.opt_local.winhighlight:get()
+        if vim.fn.expand("%:e") == "ipynb" then
+          highlights.MoltenVirtualText = output_highlight
+        elseif highlights.MoltenVirtualText == output_highlight then
+          highlights.MoltenVirtualText = nil
+        else
+          return
+        end
+        vim.opt_local.winhighlight = highlights
+      end
+
+      highlight_notebook_output()
+      vim.api.nvim_create_autocmd({ "BufEnter", "BufWinEnter" }, {
+        group = molten_group,
+        callback = highlight_notebook_output,
+      })
+
       -- keymaps
       vim.keymap.set("n", "M", ":noautocmd MoltenEnterOutput<CR>", { desc = "open output window", silent = true })
       vim.keymap.set("n", "<leader>mh", ":MoltenHideOutput<CR>", { desc = "close output window", silent = true })
 
-      vim.keymap.set("n", "<leader>mm", ":MoltenReevaluateCell<CR>", { desc = "run cell", silent = true })
+      local marker = "^# %%%%[ \t]*"
+      local function is_cell_marker(line)
+        return line:match(marker) or line:match("^# In%[%s*%d*%s*%]:%s*$")
+      end
+
+      local function is_code_cell(line)
+        return not (line:match(marker .. "%[markdown%]") or line:match(marker .. "%[raw%]"))
+      end
+
+      local function in_python_notebook()
+        return vim.fn.expand("%:e") == "ipynb" and vim.bo.filetype == "python"
+      end
+
+      local function current_cell_header(lines)
+        local header = vim.api.nvim_win_get_cursor(0)[1]
+        while header > 0 and not is_cell_marker(lines[header]) do
+          header = header - 1
+        end
+        return header
+      end
+
+      local function cell_end(lines, first)
+        local last = first
+        while last <= #lines and not is_cell_marker(lines[last]) do
+          last = last + 1
+        end
+        return last - 1
+      end
+
+      local function trim_blank_end(lines, first, last)
+        while last >= first and not lines[last]:find("%S") do
+          last = last - 1
+        end
+        return last
+      end
+
+      vim.keymap.set("n", "<leader>mm", function()
+        if not in_python_notebook() then
+          vim.cmd("MoltenReevaluateCell")
+          return
+        end
+
+        local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+        local header = current_cell_header(lines)
+        if header == 0 or not is_code_cell(lines[header]) then
+          vim.notify("Pon el cursor en una celda de código.", vim.log.levels.INFO)
+          return
+        end
+
+        local first = header + 1
+        local last = trim_blank_end(lines, first, cell_end(lines, first))
+        if last < first then
+          vim.notify("La celda de código está vacía.", vim.log.levels.INFO)
+          return
+        end
+
+        vim.fn.MoltenEvaluateRange(first, last)
+      end, { desc = "run cell", silent = true })
+
+      vim.api.nvim_create_user_command("NotebookRunAbove", function(opts)
+        if not in_python_notebook() then
+          vim.notify("Abre un notebook de Python.", vim.log.levels.INFO)
+          return
+        end
+
+        local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+        local current_header = current_cell_header(lines)
+        local ranges = {}
+        local line = 1
+        while line < current_header do
+          if is_cell_marker(lines[line]) then
+            local first = line + 1
+            local last = cell_end(lines, first)
+            if is_code_cell(lines[line]) then
+              local code_end = trim_blank_end(lines, first, last)
+              if code_end >= first then
+                ranges[#ranges + 1] = { first, code_end }
+              end
+            end
+            line = last + 1
+          else
+            line = line + 1
+          end
+        end
+
+        if #ranges == 0 then
+          vim.notify("No hay celdas de código arriba.", vim.log.levels.INFO)
+          return
+        end
+
+        local kernels = vim.fn.MoltenRunningKernels(true)
+        if #kernels == 0 then
+          vim.notify("Inicia el kernel con :MoltenInit y vuelve a ejecutar el comando.", vim.log.levels.WARN)
+          return
+        end
+        if opts.args == "" and #kernels > 1 then
+          vim.notify("Indica el kernel con :NotebookRunAbove <kernel>.", vim.log.levels.INFO)
+          return
+        end
+
+        local kernel = opts.args == "" and kernels[1] or opts.args
+        if not vim.tbl_contains(kernels, kernel) then
+          vim.notify("El kernel no está activo en este notebook: " .. kernel, vim.log.levels.WARN)
+          return
+        end
+        for _, range in ipairs(ranges) do
+          vim.fn.MoltenEvaluateRange(kernel, range[1], range[2])
+        end
+      end, {
+        desc = "run notebook cells above the cursor",
+        nargs = "?",
+        complete = function()
+          return vim.fn.MoltenRunningKernels(true)
+        end,
+      })
+      vim.keymap.set("n", "<leader>mB", "<Cmd>NotebookRunAbove<CR>", { desc = "run cells above", silent = true })
       vim.keymap.set(
         "v",
         "<leader>mm",
@@ -184,18 +422,16 @@ return {
         callback = imb,
       })
 
-      -- Configurar folding cuando el kernel esté listo
-      vim.api.nvim_create_autocmd("User", {
+      -- Configurar los pliegues al mostrar el notebook, sin reiniciarlos al iniciar el kernel.
+      vim.api.nvim_create_autocmd("BufWinEnter", {
         group = molten_group,
-        pattern = "MoltenKernelReady",
+        pattern = "*.ipynb",
         callback = function()
-          -- Verificar que sea un buffer .ipynb
-          if vim.fn.expand("%:e") == "ipynb" then
-            vim.schedule(function()
-              vim.opt_local.foldmethod = "expr"
-              vim.opt_local.foldexpr = "getline(v:lnum)=~'^# %%' ? '>1' : getline(v:lnum-1)=~'^# %%' ? 1 : '='"
-              vim.opt_local.foldlevel = 0
-            end)
+          local foldexpr = "getline(v:lnum)=~'^# %%' ? '>1' : getline(v:lnum-1)=~'^# %%' ? 1 : '='"
+          if vim.wo.foldexpr ~= foldexpr then
+            vim.wo.foldmethod = "expr"
+            vim.wo.foldexpr = foldexpr
+            vim.wo.foldlevel = 99
           end
         end,
       })
